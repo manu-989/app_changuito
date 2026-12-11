@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changuito · Compará precios en tu barrio</title>
+<meta name="description" content="Compará los precios de los supermercados y almacenes de tu barrio, armá tu lista y descubrí dónde te sale más barata.">
+<style>
+  :root{
+    --verde:#1f8a4c; --verde-osc:#156b3a; --verde-claro:#e6f4ec;
+    --naranja:#f28c28; --naranja-claro:#fff2e3;
+    --rojo:#c0392b; --gris:#6b7280; --gris-claro:#f3f4f6; --borde:#e5e7eb;
+    --texto:#1f2937; --fondo:#fafaf7; --radio:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--texto);line-height:1.4}
+  header{background:var(--verde);color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+  .marca{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+  .marca svg{flex:none}
+  .marca h1{font-size:1.25rem;margin:0;letter-spacing:.3px}
+  .marca p{margin:0;font-size:.8rem;opacity:.9}
+  .marca .premium-badge{margin-left:auto}
+  main{max-width:760px;margin:0 auto;padding:16px 14px 96px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borde);display:flex;justify-content:center;z-index:6}
+  nav .tabs{display:flex;width:100%;max-width:760px}
+  nav button{flex:1;border:0;background:none;padding:8px 2px 10px;font-size:.72rem;color:var(--gris);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+  nav button svg{width:22px;height:22px}
+  nav button.activo{color:var(--verde);font-weight:600}
+  nav .contador{position:absolute;top:4px;right:calc(50% - 22px);background:var(--naranja);color:#fff;border-radius:10px;font-size:.65rem;padding:1px 6px;font-weight:700}
+  h2{font-size:1.15rem;margin:4px 0 12px}
+  h3{font-size:1rem;margin:18px 0 8px}
+  .vista{display:none}
+  .vista.activa{display:block}
+  .tarjeta{background:#fff;border:1px solid var(--borde);border-radius:var(--radio);padding:14px;margin-bottom:12px}
+  .buscador{display:flex;gap:8px;margin-bottom:10px}
+  input[type=text],input[type=number],input[type=search],select{font:inherit;padding:10px 12px;border:1px solid var(--borde);border-radius:10px;background:#fff;width:100%}
+  input:focus,select:focus{outline:2px solid var(--verde);outline-offset:0;border-color:transparent}
+  .btn{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--verde);color:#fff;cursor:pointer;font-weight:600;white-space:nowrap}
+  .btn:hover{background:var(--verde-osc)}
+  .btn.sec{background:var(--gris-claro);color:var(--texto)}
+  .btn.sec:hover{background:var(--borde)}
+  .btn.peligro{background:#fdecea;color:var(--rojo)}
+  .btn.chico{padding:6px 10px;font-size:.85rem}
+  .btn.naranja{background:var(--naranja)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{border:1px solid var(--borde);background:#fff;border-radius:20px;padding:5px 12px;font-size:.82rem;cursor:pointer}
+  .chip.activo{background:var(--verde);border-color:var(--verde);color:#fff}
+  .producto{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}
+  .producto .nombre{font-weight:600}
+  .producto .detalle{font-size:.82rem;color:var(--gris)}
+  .precio-desde{text-align:right;font-size:.8rem;color:var(--gris)}
+  .precio-desde b{display:block;font-size:1.1rem;color:var(--verde)}
+  .comparacion{margin-top:12px;border-top:1px dashed var(--borde);padding-top:10px}
+  .fila{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--gris-claro)}
+  .fila:last-child{border-bottom:0}
+  .fila .izq{display:flex;flex-direction:column}
+  .fila .izq small{color:var(--gris)}
+  .monto{font-weight:700;font-variant-numeric:tabular-nums}
+  .barra{height:6px;background:var(--gris-claro);border-radius:4px;margin-top:4px;overflow:hidden;width:120px}
+  .barra span{display:block;height:100%;background:var(--verde)}
+  .etiqueta{display:inline-block;font-size:.68rem;font-weight:700;padding:2px 7px;border-radius:6px;vertical-align:middle;margin-left:4px}
+  .e-barato{background:var(--verde-claro);color:var(--verde-osc)}
+  .e-destacado{background:var(--naranja-claro);color:#b45f06}
+  .e-caro{background:#fdecea;color:var(--rojo)}
+  .e-premium{background:#fff7d6;color:#8a6d00}
+  .premium-badge{background:#ffd54a;color:#4a3b00;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:8px}
+  .vacio{text-align:center;color:var(--gris);padding:26px 10px}
+  .vacio svg{opacity:.5}
+  .resumen{background:var(--verde);color:#fff;border-radius:var(--radio);padding:16px;margin-bottom:12px}
+  .resumen .grande{font-size:1.6rem;font-weight:800}
+  .resumen small{opacity:.9}
+  .item-lista{display:flex;align-items:center;gap:8px}
+  .item-lista .nombre{flex:1}
+  .cantidad{display:flex;align-items:center;border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+  .cantidad button{border:0;background:var(--gris-claro);width:30px;height:30px;font-size:1rem;cursor:pointer}
+  .cantidad span{width:30px;text-align:center;font-weight:600}
+  .x{border:0;background:none;color:var(--gris);cursor:pointer;font-size:1.2rem;padding:2px 6px}
+  .ranking .fila.mejor{background:var(--verde-claro);border-radius:10px;padding:8px;border:0}
+  .mapa{width:100%;height:auto;background:#eef3ea;border-radius:var(--radio);border:1px solid var(--borde);display:block}
+  .rango{display:flex;align-items:center;gap:10px;margin:10px 0}
+  .rango input{flex:1;accent-color:var(--verde)}
+  .comercio{display:flex;gap:12px;align-items:flex-start}
+  .comercio .icono{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;flex:none}
+  .comercio .info{flex:1}
+  .comercio .dist{font-weight:700;color:var(--verde);white-space:nowrap}
+  .tabla{width:100%;border-collapse:collapse;font-size:.9rem}
+  .tabla th{text-align:left;color:var(--gris);font-weight:600;font-size:.78rem;padding:6px 4px;border-bottom:1px solid var(--borde)}
+  .tabla td{padding:6px 4px;border-bottom:1px solid var(--gris-claro);vertical-align:middle}
+  .tabla td input{padding:6px 8px;width:90px}
+  .tabla .acciones{white-space:nowrap;text-align:right}
+  .tabla .acciones .btn{padding:6px 9px}
+  .form-linea{display:grid;grid-template-columns:1fr 130px auto;gap:8px;align-items:end}
+  .form-linea label, .campo label{font-size:.78rem;color:var(--gris);display:block;margin-bottom:3px}
+  .aviso{background:var(--naranja-claro);border-left:4px solid var(--naranja);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:.9rem}
+  .nota{font-size:.78rem;color:var(--gris)}
+  .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:#111827;color:#fff;padding:11px 16px;border-radius:12px;font-size:.9rem;opacity:0;transition:.25s;z-index:20;max-width:92%;text-align:center;pointer-events:none}
+  .toast.ver{opacity:1;transform:translateX(-50%) translateY(0)}
+  .plan{border:2px solid #ffd54a;background:#fffdf3}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:520px){.form-linea{grid-template-columns:1fr 1fr}.form-linea .btn{grid-column:span 2}.barra{width:80px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 7H6"/></svg>
+    <div>
+      <h1>Changuito</h1>
+      <p>Compará precios en los comercios de tu barrio</p>
+    </div>
+    <span id="badgePremium" class="premium-badge" hidden>PREMIUM</span>
+  </div>
+</header>
+
+<main>
+  <!-- ================= BUSCAR ================= -->
+  <section id="v-buscar" class="vista activa">
+    <h2>Buscar un producto</h2>
+    <div class="buscador">
+      <input id="txtBuscar" type="search" placeholder="Ej: leche, yerba, arroz..." autocomplete="off" aria-label="Buscar producto">
+    </div>
+    <div id="chipsCategorias" class="chips"></div>
+    <div id="resultados"></div>
+  </section>
+
+  <!-- ================= LISTA ================= -->
+  <section id="v-lista" class="vista">
+    <h2>Mi lista de compras</h2>
+    <div class="tarjeta">
+      <div class="buscador">
+        <select id="selAgregar" aria-label="Producto a agregar"></select>
+        <button class="btn" id="btnAgregar">Agregar</button>
+      </div>
+      <div id="itemsLista"></div>
+    </div>
+    <div id="analisisLista"></div>
+  </section>
+
+  <!-- ================= COMERCIOS ================= -->
+  <section id="v-comercios" class="vista">
+    <h2>Comercios cerca tuyo</h2>
+    <div class="tarjeta">
+      <div class="campo">
+        <label for="selUbicacion">Estoy cerca de</label>
+        <select id="selUbicacion"></select>
+      </div>
+      <div class="rango">
+        <span class="nota">Distancia máxima</span>
+        <input id="rngDistancia" type="range" min="0.3" max="3" step="0.1" value="3" aria-label="Distancia máxima en km">
+        <b id="lblDistancia">3,0 km</b>
+      </div>
+      <div class="chips" id="chipsTipo"></div>
+      <svg id="mapa" class="mapa" viewBox="0 0 400 240" role="img" aria-label="Mapa de comercios"></svg>
+      <p class="nota">Mapa ilustrativo del barrio. Los comercios destacados pagan para aparecer primero. Precios y ubicaciones de ejemplo para el prototipo.</p>
+    </div>
+    <div id="listaComercios"></div>
+  </section>
+
+  <!-- ================= ALERTAS / PREMIUM ================= -->
+  <section id="v-alertas" class="vista">
+    <h2>Alertas de precio</h2>
+    <div id="bloquePremium"></div>
+    <div id="bloqueAlertas"></div>
+  </section>
+
+  <!-- ================= MI COMERCIO (ABM) ================= -->
+  <section id="v-comercio" class="vista">
+    <h2>Panel del comercio</h2>
+    <div class="tarjeta">
+      <div class="campo">
+        <label for="selMiComercio">Administrar precios de</label>
+        <select id="selMiComercio"></select>
+      </div>
+      <p class="nota" style="margin-bottom:0">En la versión final cada comercio entra con su propia cuenta. En este prototipo podés elegir cualquiera para probar.</p>
+    </div>
+    <div class="tarjeta">
+      <h3 style="margin-top:0">Cargar un precio</h3>
+      <div class="form-linea">
+        <div><label for="selNuevoProd">Producto</label><select id="selNuevoProd"></select></div>
+        <div><label for="numNuevoPrecio">Precio ($)</label><input id="numNuevoPrecio" type="number" min="1" step="1" placeholder="0"></div>
+        <button class="btn" id="btnCargarPrecio">Guardar</button>
+      </div>
+      <details style="margin-top:10px">
+        <summary class="nota" style="cursor:pointer">¿El producto no está en el catálogo? Crealo</summary>
+        <div class="grid2" style="margin-top:8px">
+          <div class="campo"><label for="txtProdNombre">Nombre</label><input id="txtProdNombre" type="text" placeholder="Ej: Galletitas de agua"></div>
+          <div class="campo"><label for="txtProdMarca">Marca y presentación</label><input id="txtProdMarca" type="text" placeholder="Ej: Marca X 300 g"></div>
+          <div class="campo"><label for="selProdCat">Categoría</label><select id="selProdCat"></select></div>
+          <div class="campo" style="display:flex;align-items:end"><button class="btn sec" id="btnCrearProd" style="width:100%">Crear producto</button></div>
+        </div>
+      </details>
+    </div>
+    <div class="tarjeta">
+      <h3 style="margin-top:0">Precios publicados <span id="cantPublicados" class="nota"></span></h3>
+      <div style="overflow-x:auto"><table class="tabla" id="tablaPrecios"></table></div>
+    </div>
+    <div class="tarjeta plan">
+      <b>Plan Comercio Destacado</b>
+      <p class="nota" style="margin:4px 0 10px">Tu comercio aparece primero en las búsquedas y en el mapa, con la etiqueta "Destacado".</p>
+      <button class="btn naranja chico" id="btnDestacar"></button>
+    </div>
+    <button class="btn sec chico" id="btnReset">Restaurar datos de ejemplo</button>
+  </section>
+</main>
+
+<nav>
+  <div class="tabs" role="tablist">
+    <button data-vista="buscar" class="activo" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+    <button data-vista="lista" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Mi lista<span class="contador" id="cntLista" hidden></span></button>
+    <button data-vista="comercios" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Cercanos</button>
+    <button data-vista="alertas" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>Alertas<span class="contador" id="cntAvisos" hidden></span></button>
+    <button data-vista="comercio" role="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V9zM5 13v8h14v-8"/></svg>Mi comercio</button>
+  </div>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   Changuito - prototipo funcional (Final de Prácticas)
+   Datos guardados en el navegador (localStorage).
+   ========================================================= */
+
+// ---------- Datos de ejemplo ----------
+const CATEGORIAS = ["Almacén","Lácteos","Bebidas","Limpieza","Higiene","Frescos"];
+
+const PRODUCTOS_BASE = [
+  {id:"p1", nombre:"Leche entera", marca:"La Serenísima 1 L", cat:"Lácteos"},
+  {id:"p2", nombre:"Yerba mate", marca:"Playadito 1 kg", cat:"Almacén"},
+  {id:"p3", nombre:"Arroz largo fino", marca:"Gallo 1 kg", cat:"Almacén"},
+  {id:"p4", nombre:"Fideos tirabuzón", marca:"Matarazzo 500 g", cat:"Almacén"},
+  {id:"p5", nombre:"Aceite de girasol", marca:"Natura 1,5 L", cat:"Almacén"},
+  {id:"p6", nombre:"Azúcar", marca:"Ledesma 1 kg", cat:"Almacén"},
+  {id:"p7", nombre:"Harina 000", marca:"Pureza 1 kg", cat:"Almacén"},
+  {id:"p8", nombre:"Café molido", marca:"La Virginia 250 g", cat:"Almacén"},
+  {id:"p9", nombre:"Galletitas dulces", marca:"Oreo 118 g", cat:"Almacén"},
+  {id:"p10", nombre:"Puré de tomate", marca:"Arcor 520 g", cat:"Almacén"},
+  {id:"p11", nombre:"Yogur bebible", marca:"Ser frutilla 900 g", cat:"Lácteos"},
+  {id:"p12", nombre:"Queso cremoso", marca:"Punta del Agua x kg", cat:"Lácteos"},
+  {id:"p13", nombre:"Manteca", marca:"La Serenísima 200 g", cat:"Lácteos"},
+  {id:"p14", nombre:"Huevos", marca:"Maple x 12", cat:"Frescos"},
+  {id:"p15", nombre:"Pan francés", marca:"x kg", cat:"Frescos"},
+  {id:"p16", nombre:"Papa", marca:"x kg", cat:"Frescos"},
+  {id:"p17", nombre:"Gaseosa cola", marca:"Coca-Cola 2,25 L", cat:"Bebidas"},
+  {id:"p18", nombre:"Agua mineral", marca:"Villavicencio 2 L", cat:"Bebidas"},
+  {id:"p19", nombre:"Cerveza", marca:"Quilmes lata 473 ml", cat:"Bebidas"},
+  {id:"p20", nombre:"Jugo en polvo", marca:"Tang naranja 15 g", cat:"Bebidas"},
+  {id:"p21", nombre:"Lavandina", marca:"Ayudín 1 L", cat:"Limpieza"},
+  {id:"p22", nombre:"Detergente", marca:"Magistral 500 ml", cat:"Limpieza"},
+  {id:"p23", nombre:"Jabón en polvo", marca:"Ala 800 g", cat:"Limpieza"},
+  {id:"p24", nombre:"Papel higiénico", marca:"Higienol 4 x 30 m", cat:"Higiene"},
+  {id:"p25", nombre:"Shampoo", marca:"Sedal 340 ml", cat:"Higiene"},
+  {id:"p26", nombre:"Pasta dental", marca:"Colgate 90 g", cat:"Higiene"}
+];
+
+// Posiciones en km respecto al centro del barrio (x = este, y = norte)
+const COMERCIOS_BASE = [
+  {id:"c1", nombre:"Changomás", tipo:"Hipermercado", dir:"Av. San Martín 1250", x:1.6, y:0.9, horario:"8 a 22 h", color:"#0f766e", destacado:false},
+  {id:"c2", nombre:"Vea", tipo:"Supermercado", dir:"Belgrano 480", x:-0.4, y:0.3, horario:"8 a 21:30 h", color:"#2563eb", destacado:true},
+  {id:"c3", nombre:"Almacén La Esquina", tipo:"Almacén", dir:"Rivadavia y Mitre", x:0.55, y:-0.35, horario:"7 a 14 y 17 a 22 h", color:"#9333ea", destacado:false},
+  {id:"c4", nombre:"Átomo", tipo:"Supermercado", dir:"Sarmiento 2100", x:-1.3, y:-1.0, horario:"8 a 21 h", color:"#b45309", destacado:false},
+  {id:"c5", nombre:"Carrefour", tipo:"Supermercado", dir:"Mitre 950", x:0.9, y:-0.8, horario:"8 a 22 h", color:"#dc2626", destacado:false}
+];
+
+// Precio de referencia y factor de cada comercio (+ algo de variación)
+const PRECIO_REF = {p1:1650,p2:4600,p3:1900,p4:1300,p5:4200,p6:1250,p7:950,p8:5200,p9:1500,p10:1100,
+  p11:2600,p12:11800,p13:2700,p14:4300,p15:2800,p16:900,p17:4100,p18:1700,p19:1650,p20:450,
+  p21:1150,p22:2100,p23:4900,p24:3700,p25:5300,p26:2900};
+const FACTOR = {c1:0.98, c2:1.02, c3:1.14, c4:0.94, c5:1.05};
+const FALTANTES = {c3:["p8","p12","p23","p25"], c4:["p12"], c2:["p26"]};
+
+function preciosIniciales(){
+  const precios = {};
+  COMERCIOS_BASE.forEach((c,ci)=>{
+    precios[c.id] = {};
+    PRODUCTOS_BASE.forEach((p,pi)=>{
+      if ((FALTANTES[c.id]||[]).includes(p.id)) return;
+      // variación determinística entre -12% y +12% para que no todo siga el mismo patrón
+      const variacion = (((pi*7 + ci*11 + pi*ci*5) % 25) - 12) / 100;
+      const valor = PRECIO_REF[p.id] * FACTOR[c.id] * (1 + variacion);
+      precios[c.id][p.id] = Math.round(valor/10)*10;
+    });
+  });
+  return precios;
+}
+
+const UBICACIONES = [
+  {id:"u1", nombre:"Plaza central", x:0, y:0},
+  {id:"u2", nombre:"Escuela / Instituto", x:0.8, y:-0.6},
+  {id:"u3", nombre:"Terminal de colectivos", x:-1.0, y:0.8},
+  {id:"u4", nombre:"Hospital", x:1.6, y:0.9}
+];
+
+// ---------- Estado ----------
+const CLAVE = "changuito_v1";
+let estado = cargar();
+
+function estadoInicial(){
+  return {
+    productos: JSON.parse(JSON.stringify(PRODUCTOS_BASE)),
+    comercios: JSON.parse(JSON.stringify(COMERCIOS_BASE)),
+    precios: preciosIniciales(),
+    lista: [{pid:"p1",cant:2},{pid:"p2",cant:1},{pid:"p3",cant:1},{pid:"p5",cant:1},{pid:"p21",cant:1}],
+    alertas: [],
+    avisos: [],
+    premium: false,
+    ubicacion: "u1",
+    distMax: 3,
+    tipo: "Todos",
+    miComercio: "c3"
+  };
+}
+function cargar(){
+  try{
+    const g = JSON.parse(localStorage.getItem(CLAVE));
+    if (g && g.productos && g.precios) return g;
+  }catch(e){}
+  return estadoInicial();
+}
+function guardar(){ localStorage.setItem(CLAVE, JSON.stringify(estado)); }
+
+// ---------- Utilidades ----------
+const $ = s => document.querySelector(s);
+const fmt = n => "$" + Math.round(n).toLocaleString("es-AR");
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const prod = id => estado.productos.find(p=>p.id===id);
+const com = id => estado.comercios.find(c=>c.id===id);
+function ubicacionActual(){ return UBICACIONES.find(u=>u.id===estado.ubicacion) || UBICACIONES[0]; }
+function distancia(c){ const u=ubicacionActual(); return Math.hypot(c.x-u.x, c.y-u.y) * 1.25; } // 1,25 = factor por calles
+const fmtKm = d => d < 1 ? Math.round(d*1000/50)*50 + " m" : d.toFixed(1).replace(".",",") + " km";
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("ver"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("ver"),2600); }
+
+// Precios de un producto en todos los comercios, de menor a mayor
+function preciosDe(pid){
+  return estado.comercios
+    .filter(c => estado.precios[c.id] && estado.precios[c.id][pid] != null)
+    .map(c => ({comercio:c, precio:estado.precios[c.id][pid]}))
+    .sort((a,b)=>a.precio-b.precio);
+}
+
+// ---------- Navegación ----------
+document.querySelectorAll("nav button").forEach(b=>{
+  b.addEventListener("click", ()=>irA(b.dataset.vista));
+});
+function irA(v){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("activo", b.dataset.vista===v));
+  document.querySelectorAll(".vista").forEach(s=>s.classList.toggle("activa", s.id==="v-"+v));
+  if (v==="alertas"){ estado.avisos.forEach(a=>a.leido=true); guardar(); }
+  render();
+  window.scrollTo(0,0);
+}
+
+// ================= HU1: BUSCAR Y COMPARAR =================
+let categoria = "Todas";
+let abierto = null;
+function renderBuscar(){
+  $("#chipsCategorias").innerHTML = ["Todas",...CATEGORIAS].map(c=>
+    `<button class="chip ${c===categoria?"activo":""}" data-cat="${c}">${c}</button>`).join("");
+  const q = norm($("#txtBuscar").value.trim());
+  const lista = estado.productos.filter(p =>
+    (categoria==="Todas" || p.cat===categoria) &&
+    (!q || norm(p.nombre+" "+p.marca).includes(q)));
+  if (!lista.length){
+    $("#resultados").innerHTML = `<div class="vacio">No encontramos "${esc($("#txtBuscar").value)}".<br><span class="nota">Probá con otra palabra o pedile a tu comercio que lo cargue.</span></div>`;
+    return;
+  }
+  $("#resultados").innerHTML = lista.map(p=>{
+    const ps = preciosDe(p.id);
+    const desde = ps.length ? `<span>desde</span><b>${fmt(ps[0].precio)}</b><span>${ps.length} comercio${ps.length>1?"s":""}</span>` : `<b style="color:var(--gris)">Sin precios</b>`;
+    let comp = "";
+    if (abierto===p.id && ps.length){
+      const max = ps[ps.length-1].precio, min = ps[0].precio;
+      comp = `<div class="comparacion">` + ps.map((r,i)=>{
+        const dif = r.precio - min;
+        const etiq = i===0 ? `<span class="etiqueta e-barato">MÁS BARATO</span>` :
+          `<span class="etiqueta e-caro">+${Math.round(dif/min*100)}%</span>`;
+        const dest = r.comercio.destacado ? `<span class="etiqueta e-destacado">DESTACADO</span>`:"";
+        return `<div class="fila"><div class="izq"><span>${esc(r.comercio.nombre)} ${dest}</span>
+          <small>${r.comercio.tipo} · a ${fmtKm(distancia(r.comercio))}</small></div>
+          <div style="text-align:right"><span class="monto">${fmt(r.precio)}</span> ${etiq}
+          <div class="barra"><span style="width:${Math.round(r.precio/max*100)}%"></span></div></div></div>`;
+      }).join("") +
+      (ps.length>1 ? `<p class="nota">Comprándolo en ${esc(ps[0].comercio.nombre)} ahorrás ${fmt(max-min)} frente al más caro.</p>`:"") +
+      `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn chico" data-agregar="${p.id}">+ Agregar a mi lista</button>
+       <button class="btn sec chico" data-alerta="${p.id}">Avisarme si baja</button></div></div>`;
+    }
+    return `<div class="tarjeta"><div class="producto" data-abrir="${p.id}">
+      <div><div class="nombre">${esc(p.nombre)}</div><div class="detalle">${esc(p.marca)} · ${p.cat}</div></div>
+      <div class="precio-desde">${desde}</div></div>${comp}</div>`;
+  }).join("");
+}
+$("#txtBuscar").addEventListener("input", ()=>{ abierto=null; renderBuscar(); });
+$("#chipsCategorias").addEventListener("click", e=>{
+  const b=e.target.closest("[data-cat]"); if(!b) return; categoria=b.dataset.cat; renderBuscar();
+});
+$("#resultados").addEventListener("click", e=>{
+  const ag = e.target.closest("[data-agregar]");
+  if (ag){ agregarALista(ag.dataset.agregar); return; }
+  const al = e.target.closest("[data-alerta]");
+  if (al){ prepararAlerta(al.dataset.alerta); return; }
+  const ab = e.target.closest("[data-abrir]");
+  if (ab){ abierto = abierto===ab.dataset.abrir ? null : ab.dataset.abrir; renderBuscar(); }
+});
+
+// ================= HU2: LISTA Y DÓNDE SALE MÁS BARATA =================
+function agregarALista(pid){
+  const it = estado.lista.find(i=>i.pid===pid);
+  if (it) it.cant++; else estado.lista.push({pid, cant:1});
+  guardar(); renderContadores();
+  toast(`${prod(pid).nombre} agregado a tu lista`);
+}
+function renderLista(){
+  $("#selAgregar").innerHTML = `<option value="">Elegí un producto...</option>` +
+    CATEGORIAS.map(c=>`<optgroup label="${c}">`+estado.productos.filter(p=>p.cat===c)
+      .map(p=>`<option value="${p.id}">${esc(p.nombre)} - ${esc(p.marca)}</option>`).join("")+`</optgroup>`).join("");
+  if (!estado.lista.length){
+    $("#itemsLista").innerHTML = `<div class="vacio">Tu lista está vacía.<br><span class="nota">Agregá productos para ver dónde te conviene comprar.</span></div>`;
+    $("#analisisLista").innerHTML = ""; return;
+  }
+  $("#itemsLista").innerHTML = estado.lista.map(i=>{
+    const p = prod(i.pid); if(!p) return "";
+    return `<div class="fila item-lista"><div class="nombre">${esc(p.nombre)}<br><small class="nota">${esc(p.marca)}</small></div>
+      <div class="cantidad"><button data-menos="${i.pid}" aria-label="Restar">−</button><span>${i.cant}</span><button data-mas="${i.pid}" aria-label="Sumar">+</button></div>
+      <button class="x" data-quitar="${i.pid}" aria-label="Quitar">×</button></div>`;
+  }).join("") + `<div style="text-align:right;margin-top:8px"><button class="btn sec chico" id="btnVaciar">Vaciar lista</button></div>`;
+
+  // Total por comercio
+  const totales = estado.comercios.map(c=>{
+    let total=0, faltan=[];
+    estado.lista.forEach(i=>{
+      const pr = estado.precios[c.id]?.[i.pid];
+      if (pr==null) faltan.push(i.pid); else total += pr*i.cant;
+    });
+    return {comercio:c, total, faltan};
+  });
+  const completos = totales.filter(t=>!t.faltan.length).sort((a,b)=>a.total-b.total);
+  const incompletos = totales.filter(t=>t.faltan.length).sort((a,b)=>a.faltan.length-b.faltan.length);
+
+  // Compra combinada: cada producto en el comercio más barato
+  const grupos = {}; let totalComb = 0, sinPrecio = [];
+  estado.lista.forEach(i=>{
+    const ps = preciosDe(i.pid);
+    if (!ps.length){ sinPrecio.push(i.pid); return; }
+    const m = ps[0]; totalComb += m.precio*i.cant;
+    (grupos[m.comercio.id] = grupos[m.comercio.id] || []).push({i, precio:m.precio});
+  });
+
+  let html = "";
+  if (completos.length){
+    const mejor = completos[0], peor = completos[completos.length-1];
+    html += `<div class="resumen"><small>Te conviene comprar todo en</small>
+      <div class="grande">${esc(mejor.comercio.nombre)}</div>
+      <div>Total: <b>${fmt(mejor.total)}</b> · a ${fmtKm(distancia(mejor.comercio))}</div>
+      ${completos.length>1?`<small>Ahorrás ${fmt(peor.total-mejor.total)} frente a ${esc(peor.comercio.nombre)}</small>`:""}</div>`;
+  } else {
+    html += `<div class="aviso">Ningún comercio tiene todos los productos de tu lista. Mirá la compra combinada.</div>`;
+  }
+  html += `<div class="tarjeta ranking"><h3 style="margin-top:0">Total de tu lista por comercio</h3>` +
+    completos.map((t,k)=>`<div class="fila ${k===0?"mejor":""}"><div class="izq"><span>${k+1}. ${esc(t.comercio.nombre)} ${t.comercio.destacado?'<span class="etiqueta e-destacado">DESTACADO</span>':""}</span>
+      <small>${t.comercio.tipo} · a ${fmtKm(distancia(t.comercio))}</small></div><span class="monto">${fmt(t.total)}</span></div>`).join("") +
+    incompletos.map(t=>`<div class="fila"><div class="izq"><span style="color:var(--gris)">${esc(t.comercio.nombre)}</span>
+      <small>No tiene: ${t.faltan.map(f=>esc(prod(f).nombre)).join(", ")}</small></div><span class="monto" style="color:var(--gris)">${fmt(t.total)}*</span></div>`).join("") +
+    (incompletos.length?`<p class="nota">* Total parcial, sin los productos que no vende.</p>`:"") + `</div>`;
+
+  const nGrupos = Object.keys(grupos).length;
+  if (nGrupos>1 || !completos.length){
+    const ahorro = completos.length ? completos[0].total - totalComb : 0;
+    html += `<div class="tarjeta"><h3 style="margin-top:0">Compra combinada: lo más barato de cada lugar</h3>
+      <p class="nota">Si comprás cada producto donde está más barato, pagás <b>${fmt(totalComb)}</b>${ahorro>0?` y ahorrás ${fmt(ahorro)} más, pero tenés que ir a ${nGrupos} comercios`:""}.</p>` +
+      Object.entries(grupos).map(([cid,its])=>`<div class="fila" style="display:block"><b>${esc(com(cid).nombre)}</b> <small class="nota">a ${fmtKm(distancia(com(cid)))}</small>
+        ${its.map(g=>`<div class="fila" style="padding:3px 0 3px 10px;border:0"><span>${g.i.cant} × ${esc(prod(g.i.pid).nombre)}</span><span class="monto">${fmt(g.precio*g.i.cant)}</span></div>`).join("")}</div>`).join("") +
+      (sinPrecio.length?`<p class="nota">Sin precio en ningún comercio: ${sinPrecio.map(s=>esc(prod(s).nombre)).join(", ")}</p>`:"") + `</div>`;
+  }
+  $("#analisisLista").innerHTML = html;
+}
+$("#btnAgregar").addEventListener("click", ()=>{
+  const v=$("#selAgregar").value; if(!v){ toast("Elegí un producto primero"); return; }
+  agregarALista(v); renderLista();
+});
+$("#itemsLista").addEventListener("click", e=>{
+  const t=e.target;
+  if (t.id==="btnVaciar"){ estado.lista=[]; }
+  else if (t.dataset.mas){ estado.lista.find(i=>i.pid===t.dataset.mas).cant++; }
+  else if (t.dataset.menos){ const it=estado.lista.find(i=>i.pid===t.dataset.menos); it.cant--; if(it.cant<1) estado.lista=estado.lista.filter(i=>i!==it); }
+  else if (t.dataset.quitar){ estado.lista=estado.lista.filter(i=>i.pid!==t.dataset.quitar); }
+  else return;
+  guardar(); renderLista(); renderContadores();
+});
+
+// ================= HU3: COMERCIOS POR CERCANÍA =================
+function renderComercios(){
+  $("#selUbicacion").innerHTML = UBICACIONES.map(u=>`<option value="${u.id}" ${u.id===estado.ubicacion?"selected":""}>${u.nombre}</option>`).join("");
+  $("#rngDistancia").value = estado.distMax;
+  $("#lblDistancia").textContent = estado.distMax.toFixed(1).replace(".",",")+" km";
+  const tipos = ["Todos",...new Set(estado.comercios.map(c=>c.tipo))];
+  $("#chipsTipo").innerHTML = tipos.map(t=>`<button class="chip ${t===estado.tipo?"activo":""}" data-tipo="${t}">${t}</button>`).join("");
+
+  const visibles = estado.comercios
+    .map(c=>({c, d:distancia(c)}))
+    .filter(o=>o.d<=estado.distMax && (estado.tipo==="Todos"||o.c.tipo===estado.tipo))
+    .sort((a,b)=> (b.c.destacado-a.c.destacado) || (a.d-b.d));
+
+  // Mapa SVG simple (1 km = 60 px, centro 200,120)
+  const u = ubicacionActual(), K=60, cx=200, cy=120;
+  const px = x=>cx+(x-u.x)*K, py = y=>cy-(y-u.y)*K;
+  let svg = "";
+  for (let i=-4;i<=4;i++){ svg += `<line x1="0" y1="${cy+i*30}" x2="400" y2="${cy+i*30}" stroke="#dfe7d8" stroke-width="6"/><line x1="${cx+i*30}" y1="0" x2="${cx+i*30}" y2="240" stroke="#dfe7d8" stroke-width="6"/>`; }
+  svg += `<circle cx="${cx}" cy="${cy}" r="${estado.distMax/1.25*K}" fill="rgba(31,138,76,.08)" stroke="#1f8a4c" stroke-dasharray="4 4"/>`;
+  estado.comercios.forEach(c=>{
+    const vis = visibles.some(v=>v.c.id===c.id);
+    svg += `<g opacity="${vis?1:.25}"><circle cx="${px(c.x)}" cy="${py(c.y)}" r="${c.destacado?11:8}" fill="${c.color}" stroke="${c.destacado?"#f28c28":"#fff"}" stroke-width="3"/>
+      <text x="${px(c.x)}" y="${py(c.y)-14}" font-size="10" text-anchor="middle" fill="#1f2937">${esc(c.nombre)}</text></g>`;
+  });
+  svg += `<circle cx="${cx}" cy="${cy}" r="7" fill="#111827" stroke="#fff" stroke-width="3"/><text x="${cx}" y="${cy+20}" font-size="10" text-anchor="middle" font-weight="700">Vos</text>`;
+  $("#mapa").innerHTML = svg;
+
+  if (!visibles.length){
+    $("#listaComercios").innerHTML = `<div class="vacio">No hay comercios a menos de ${estado.distMax.toFixed(1).replace(".",",")} km.<br><span class="nota">Ampliá la distancia máxima.</span></div>`;
+    return;
+  }
+  // Índice de precios: cuánto cuesta en promedio frente al más barato
+  $("#listaComercios").innerHTML = visibles.map(({c,d})=>{
+    const cant = Object.keys(estado.precios[c.id]||{}).length;
+    let suma=0, n=0;
+    Object.entries(estado.precios[c.id]||{}).forEach(([pid,pr])=>{ const ps=preciosDe(pid); if(ps.length){ suma+=pr/ps[0].precio; n++; } });
+    const indice = n ? Math.round((suma/n-1)*100) : 0;
+    return `<div class="tarjeta comercio"><div class="icono" style="background:${c.color}">${esc(c.nombre[0])}</div>
+      <div class="info"><b>${esc(c.nombre)}</b> ${c.destacado?'<span class="etiqueta e-destacado">DESTACADO</span>':""}
+      <div class="nota">${c.tipo} · ${esc(c.dir)} · ${c.horario}</div>
+      <div class="nota">${cant} productos · ${indice===0?'<b style="color:var(--verde)">el más barato en promedio</b>':`en promedio ${indice}% más caro que el más barato`}</div></div>
+      <div class="dist">${fmtKm(d)}</div></div>`;
+  }).join("");
+}
+$("#selUbicacion").addEventListener("change", e=>{ estado.ubicacion=e.target.value; guardar(); renderComercios(); });
+$("#rngDistancia").addEventListener("input", e=>{ estado.distMax=parseFloat(e.target.value); guardar(); renderComercios(); });
+$("#chipsTipo").addEventListener("click", e=>{ const b=e.target.closest("[data-tipo]"); if(!b) return; estado.tipo=b.dataset.tipo; guardar(); renderComercios(); });
+
+// ================= HU5: ALERTAS (PLAN PREMIUM) =================
+let alertaPendiente = null;
+function prepararAlerta(pid){ alertaPendiente = pid; irA("alertas"); }
+function renderAlertas(){
+  $("#badgePremium").hidden = !estado.premium;
+  if (!estado.premium){
+    $("#bloquePremium").innerHTML = `<div class="tarjeta plan"><b>Changuito Premium · $1.500/mes</b>
+      <ul class="nota" style="padding-left:18px;margin:6px 0 10px"><li>Alertas cuando un producto baja del precio que elijas</li><li>Ofertas exclusivas de los comercios adheridos</li><li>Sin publicidad</li></ul>
+      <button class="btn naranja" id="btnPremium">Activar Premium (demo, sin cobro)</button>
+      <p class="nota">En el prototipo no se cobra nada: el botón simula la suscripción.</p></div>`;
+    $("#bloqueAlertas").innerHTML = alertaPendiente ? `<div class="aviso">Para recibir avisos de <b>${esc(prod(alertaPendiente).nombre)}</b> necesitás el plan Premium.</div>` : "";
+    return;
+  }
+  $("#bloquePremium").innerHTML = `<div class="tarjeta plan" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <span><b>Plan Premium activo</b><br><span class="nota">Te avisamos cuando un comercio baja un precio.</span></span>
+    <button class="btn sec chico" id="btnCancelarPremium">Cancelar plan</button></div>`;
+  const opciones = estado.productos.map(p=>`<option value="${p.id}" ${p.id===alertaPendiente?"selected":""}>${esc(p.nombre)} - ${esc(p.marca)}</option>`).join("");
+  const sel = alertaPendiente || estado.productos[0].id;
+  const minAct = preciosDe(sel)[0]?.precio;
+  let html = `<div class="tarjeta"><h3 style="margin-top:0">Nueva alerta</h3>
+    <div class="form-linea"><div><label for="selAlertaProd">Producto</label><select id="selAlertaProd">${opciones}</select></div>
+    <div><label for="numUmbral">Avisarme si baja de</label><input id="numUmbral" type="number" min="1" value="${minAct?Math.round(minAct*0.95/10)*10:""}"></div>
+    <button class="btn" id="btnCrearAlerta">Crear alerta</button></div>
+    <p class="nota" id="notaMinimo">${minAct?`Hoy el precio más bajo es ${fmt(minAct)}.`:"Todavía no hay precios para este producto."}</p></div>`;
+  if (estado.avisos.length){
+    html += `<h3>Avisos recibidos</h3>` + estado.avisos.slice().reverse().map(a=>`<div class="aviso">${a.texto}<br><small class="nota">${a.fecha}</small></div>`).join("");
+  }
+  html += `<h3>Mis alertas</h3>` + (estado.alertas.length ? estado.alertas.map((a,k)=>{
+    const p = prod(a.pid), m = preciosDe(a.pid)[0];
+    const ok = m && m.precio<=a.umbral;
+    return `<div class="tarjeta fila"><div class="izq"><b>${esc(p.nombre)}</b><small>Avisar si baja de ${fmt(a.umbral)} · hoy desde ${m?fmt(m.precio):"-"}
+      ${ok?'<span class="etiqueta e-barato">¡YA ESTÁ!</span>':""}</small></div><button class="btn peligro chico" data-borrar-alerta="${k}">Borrar</button></div>`;
+  }).join("") : `<div class="vacio">No tenés alertas todavía.</div>`);
+  $("#bloqueAlertas").innerHTML = html;
+}
+$("#v-alertas").addEventListener("click", e=>{
+  const t=e.target;
+  if (t.id==="btnPremium"){ estado.premium=true; guardar(); toast("¡Premium activado! Ya podés crear alertas"); renderAlertas(); }
+  else if (t.id==="btnCancelarPremium"){ estado.premium=false; guardar(); renderAlertas(); }
+  else if (t.id==="btnCrearAlerta"){
+    const pid=$("#selAlertaProd").value, umbral=parseInt($("#numUmbral").value,10);
+    if (!umbral || umbral<1){ toast("Ingresá un precio válido"); return; }
+    estado.alertas.push({pid, umbral}); alertaPendiente=null; guardar();
+    toast(`Te avisamos cuando ${prod(pid).nombre} baje de ${fmt(umbral)}`); renderAlertas();
+  }
+  else if (t.dataset.borrarAlerta!=null){ estado.alertas.splice(+t.dataset.borrarAlerta,1); guardar(); renderAlertas(); }
+});
+$("#v-alertas").addEventListener("change", e=>{
+  if (e.target.id==="selAlertaProd"){ alertaPendiente=e.target.value; renderAlertas(); }
+});
+function revisarAlertas(cid, pid, precio){
+  if (!estado.premium) return;
+  estado.alertas.filter(a=>a.pid===pid && precio<=a.umbral).forEach(a=>{
+    const texto = `<b>${esc(prod(pid).nombre)}</b> bajó a <b>${fmt(precio)}</b> en ${esc(com(cid).nombre)} (tu alerta: ${fmt(a.umbral)}).`;
+    estado.avisos.push({texto, fecha:new Date().toLocaleString("es-AR"), leido:false});
+    toast(`🔔 ${prod(pid).nombre} bajó a ${fmt(precio)} en ${com(cid).nombre}`);
+  });
+}
+
+// ================= HU4: PANEL DEL COMERCIO (ABM DE PRECIOS) =================
+function renderComercio(){
+  $("#selMiComercio").innerHTML = estado.comercios.map(c=>`<option value="${c.id}" ${c.id===estado.miComercio?"selected":""}>${esc(c.nombre)}</option>`).join("");
+  const c = com(estado.miComercio), mis = estado.precios[c.id] || {};
+  $("#selNuevoProd").innerHTML = estado.productos.map(p=>`<option value="${p.id}">${esc(p.nombre)} - ${esc(p.marca)}${mis[p.id]!=null?" (ya publicado)":""}</option>`).join("");
+  $("#selProdCat").innerHTML = CATEGORIAS.map(x=>`<option>${x}</option>`).join("");
+  const filas = Object.entries(mis).map(([pid,pr])=>({p:prod(pid),pr})).filter(f=>f.p).sort((a,b)=>a.p.nombre.localeCompare(b.p.nombre));
+  $("#cantPublicados").textContent = `(${filas.length})`;
+  $("#tablaPrecios").innerHTML = `<tr><th>Producto</th><th>Precio ($)</th><th>Ranking</th><th></th></tr>` + (filas.length ? filas.map(({p,pr})=>{
+    const ps = preciosDe(p.id), pos = ps.findIndex(r=>r.comercio.id===c.id)+1;
+    return `<tr><td>${esc(p.nombre)}<br><small class="nota">${esc(p.marca)}</small></td>
+      <td><input type="number" min="1" value="${pr}" data-precio="${p.id}" aria-label="Precio de ${esc(p.nombre)}"></td>
+      <td>${pos===1?'<span class="etiqueta e-barato">1° de '+ps.length+'</span>':`<span class="nota">${pos}° de ${ps.length}</span>`}</td>
+      <td class="acciones"><button class="btn chico" data-guardar="${p.id}" title="Guardar precio" aria-label="Guardar precio">✓</button> <button class="btn peligro chico" data-eliminar="${p.id}" title="Eliminar producto" aria-label="Eliminar producto">✕</button></td></tr>`;
+  }).join("") : `<tr><td colspan="4" class="vacio">Todavía no publicaste precios.</td></tr>`);
+  $("#btnDestacar").textContent = c.destacado ? "Dejar de ser destacado" : "Quiero ser destacado (demo)";
+}
+function guardarPrecio(pid, valor){
+  const precio = parseInt(valor,10);
+  if (!precio || precio<1){ toast("El precio tiene que ser mayor a 0"); return false; }
+  const cid = estado.miComercio;
+  const anterior = estado.precios[cid][pid];
+  estado.precios[cid][pid] = precio;
+  if (anterior==null || precio<anterior) revisarAlertas(cid, pid, precio);
+  guardar(); renderContadores();
+  return true;
+}
+$("#selMiComercio").addEventListener("change", e=>{ estado.miComercio=e.target.value; guardar(); renderComercio(); });
+$("#btnCargarPrecio").addEventListener("click", ()=>{
+  const pid=$("#selNuevoProd").value;
+  if (guardarPrecio(pid, $("#numNuevoPrecio").value)){ $("#numNuevoPrecio").value=""; toast(`Precio de ${prod(pid).nombre} publicado`); renderComercio(); }
+});
+$("#btnCrearProd").addEventListener("click", ()=>{
+  const nombre=$("#txtProdNombre").value.trim(), marca=$("#txtProdMarca").value.trim();
+  if (!nombre){ toast("Escribí el nombre del producto"); return; }
+  const id = "n"+Date.now();
+  estado.productos.push({id, nombre, marca: marca||"-", cat:$("#selProdCat").value});
+  guardar(); $("#txtProdNombre").value=""; $("#txtProdMarca").value="";
+  renderComercio(); $("#selNuevoProd").value=id; $("#numNuevoPrecio").focus();
+  toast("Producto creado. Ahora cargale el precio");
+});
+$("#tablaPrecios").addEventListener("click", e=>{
+  const t=e.target;
+  if (t.dataset.guardar){
+    const inp = document.querySelector(`[data-precio="${t.dataset.guardar}"]`);
+    if (guardarPrecio(t.dataset.guardar, inp.value)){ toast("Precio actualizado"); renderComercio(); }
+  } else if (t.dataset.eliminar){
+    delete estado.precios[estado.miComercio][t.dataset.eliminar];
+    guardar(); toast("Producto quitado de tu comercio"); renderComercio();
+  }
+});
+$("#btnDestacar").addEventListener("click", ()=>{
+  const c=com(estado.miComercio); c.destacado=!c.destacado; guardar();
+  toast(c.destacado?`${c.nombre} ahora aparece destacado`:`${c.nombre} ya no es destacado`); renderComercio();
+});
+$("#btnReset").addEventListener("click", ()=>{
+  estado = estadoInicial(); guardar(); toast("Datos de ejemplo restaurados"); render();
+});
+
+// ---------- Render general ----------
+function renderContadores(){
+  const n = estado.lista.reduce((s,i)=>s+i.cant,0);
+  $("#cntLista").hidden = !n; $("#cntLista").textContent = n;
+  const a = estado.avisos.filter(x=>!x.leido).length;
+  $("#cntAvisos").hidden = !a; $("#cntAvisos").textContent = a;
+}
+function render(){
+  const v = document.querySelector(".vista.activa").id;
+  if (v==="v-buscar") renderBuscar();
+  if (v==="v-lista") renderLista();
+  if (v==="v-comercios") renderComercios();
+  if (v==="v-alertas") renderAlertas();
+  if (v==="v-comercio") renderComercio();
+  renderContadores();
+  $("#badgePremium").hidden = !estado.premium;
+}
+render();
+</script>
+</body>
+</html>
